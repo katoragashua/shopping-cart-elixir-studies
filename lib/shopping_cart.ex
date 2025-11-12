@@ -5,13 +5,54 @@ defmodule ShoppingCart do
   @doc """
   Adds an item to the shopping cart.
   """
-  def add_item(cart, item = %{name: _, price: _}) do
+  def add_item(cart, product_name, amount, inventory) do
+    case InventoryManager.get_product(inventory, product_name) do
+      nil ->
+        {:error, "Product not found in inventory."}
+
+      product when product.quantity >= amount ->
+        item = %{
+          name: product.name,
+          price: product.price,
+          quantity: amount
+        }
+
+        new_cart = [item | cart]
+
+        new_inventory = InventoryManager.update_inventory(inventory, product_name, amount)
+
+        {:ok, new_cart, new_inventory}
+
+      _ ->
+        {:error, "Insufficient stock for the product."}
+    end
+
     # cart ++ [item]
-    [item | cart]
+    # [item | cart]
   end
 
-  def remove_item(cart, item = %{name: _, price: _}) do
-    List.delete(cart, item)
+  def remove_item(inventory, cart, product_name) do
+    product_in_cart =
+      cart
+      |> Enum.find(fn product -> product.name == product_name end)
+
+    case product_in_cart do
+      nil ->
+        {:error, "Product not found in cart"}
+
+      _ ->
+        new_cart = List.delete(cart, product_in_cart)
+
+        new_inventory =
+          inventory
+          |> Enum.map(fn product ->
+            if product.name == product_name,
+              do: %{product | quantity: product.quantity + product_in_cart.quantity},
+              else: product
+          end)
+
+        {:ok, new_cart, new_inventory}
+    end
   end
 
   # def remove_first(cart) do
