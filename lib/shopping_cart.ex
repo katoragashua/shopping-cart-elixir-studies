@@ -10,7 +10,7 @@ defmodule ShoppingCart do
       nil ->
         {:error, "Product not found in inventory."}
 
-      product when product.quantity >= amount ->
+      %Product{} = product when product.quantity >= amount ->
         item = %{
           name: product.name,
           price: product.price,
